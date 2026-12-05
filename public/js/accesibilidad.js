@@ -1,67 +1,82 @@
 'use strict';
 
-const formAccesibilidad = document.querySelector('#form-accesibilidad');
-const selectEscalaFuente = document.querySelector('#select-escala-fuente');
-const checkLecturaComoda = document.querySelector('#check-lectura-comoda');
-const btnRestablecer = document.querySelector('#btn-restablecer-accesibilidad');
-const alertaAccesibilidad = document.querySelector('#alerta-accesibilidad');
+const CLAVE_A11Y = 'gestruni_accesibilidad';
 
-function mostrarAlerta(mensaje, tipo = 'success') {
-    if (!alertaAccesibilidad) return;
-    alertaAccesibilidad.textContent = mensaje;
-    alertaAccesibilidad.className = `alert alert-${tipo} mb-4`;
-}
-
-function leerFormularioAccesibilidad() {
-    const radioTema = document.querySelector('input[name="tema"]:checked');
-    return {
-        tema: radioTema ? radioTema.value : 'light',
-        escala: selectEscalaFuente ? selectEscalaFuente.value : '1',
-        lecturaComoda: checkLecturaComoda ? checkLecturaComoda.checked : false
-    };
-}
-
-function rellenarFormularioAccesibilidad(prefs) {
-    const radio = document.querySelector(`input[name="tema"][value="${prefs.tema || 'light'}"]`);
-    if (radio) radio.checked = true;
-    if (selectEscalaFuente) selectEscalaFuente.value = prefs.escala || '1';
-    if (checkLecturaComoda) checkLecturaComoda.checked = Boolean(prefs.lecturaComoda);
-}
-
-function guardarYAplicar(prefs, notificar = false) {
-    localStorage.setItem(CLAVE_ACCESIBILIDAD, JSON.stringify(prefs));
-    aplicarPreferenciasAccesibilidad(prefs);
-    if (notificar) {
-        mostrarAlerta('Preferencias de accesibilidad guardadas y aplicadas a toda la aplicación.', 'success');
+function obtenerPreferenciasA11y() {
+    try {
+        return JSON.parse(localStorage.getItem(CLAVE_A11Y) || '{}');
+    } catch {
+        return {};
     }
+}
+
+function guardarPreferenciasA11y(prefs) {
+    localStorage.setItem(CLAVE_A11Y, JSON.stringify(prefs));
+}
+
+function aplicarPreferenciasA11y(prefs) {
+    const tema = prefs.tema || 'light';
+    const escala = prefs.escala || '1';
+    const lectura = Boolean(prefs.lectura);
+
+    if (tema === 'light') {
+        document.documentElement.removeAttribute('data-theme');
+    } else {
+        document.documentElement.setAttribute('data-theme', tema);
+    }
+
+    document.documentElement.style.fontSize = `${parseFloat(escala) * 100}%`;
+    document.body.classList.toggle('reading-mode', lectura);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    const prefsActuales = obtenerPreferenciasAccesibilidad();
-    rellenarFormularioAccesibilidad(prefsActuales);
-    aplicarPreferenciasAccesibilidad(prefsActuales);
+    const form = document.querySelector('#form-accesibilidad-modal');
+    const selectTema = document.querySelector('#a11y-tema');
+    const selectEscala = document.querySelector('#a11y-escala');
+    const checkLectura = document.querySelector('#a11y-lectura');
+    const btnRestablecer = document.querySelector('#a11y-restablecer');
+    const avisoEstado = document.querySelector('#a11y-estado');
 
-    // Previsualización instantánea al cambiar cualquier control
-    if (formAccesibilidad) {
-        formAccesibilidad.addEventListener('change', () => {
-            guardarYAplicar(leerFormularioAccesibilidad(), false);
-        });
+    const prefsActuales = obtenerPreferenciasA11y();
+    aplicarPreferenciasA11y(prefsActuales);
 
-        formAccesibilidad.addEventListener('submit', (event) => {
-            event.preventDefault();
-            guardarYAplicar(leerFormularioAccesibilidad(), true);
-        });
+    if (selectTema) selectTema.value = prefsActuales.tema || 'light';
+    if (selectEscala) selectEscala.value = prefsActuales.escala || '1';
+    if (checkLectura) checkLectura.checked = Boolean(prefsActuales.lectura);
+
+    function actualizarDesdeControles() {
+        const nuevasPrefs = {
+            tema: selectTema ? selectTema.value : 'light',
+            escala: selectEscala ? selectEscala.value : '1',
+            lectura: checkLectura ? checkLectura.checked : false
+        };
+
+        guardarPreferenciasA11y(nuevasPrefs);
+        aplicarPreferenciasA11y(nuevasPrefs);
+
+        if (avisoEstado) {
+            avisoEstado.classList.remove('d-none');
+        }
     }
+
+    if (form) {
+        form.addEventListener('submit', (e) => e.preventDefault());
+    }
+
+    if (selectTema) selectTema.addEventListener('change', actualizarDesdeControles);
+    if (selectEscala) selectEscala.addEventListener('change', actualizarDesdeControles);
+    if (checkLectura) checkLectura.addEventListener('change', actualizarDesdeControles);
 
     if (btnRestablecer) {
         btnRestablecer.addEventListener('click', () => {
-            const porDefecto = {
-                tema: 'light',
-                escala: '1',
-                lecturaComoda: false
-            };
-            rellenarFormularioAccesibilidad(porDefecto);
-            guardarYAplicar(porDefecto, true);
+            const porDefecto = { tema: 'light', escala: '1', lectura: false };
+            guardarPreferenciasA11y(porDefecto);
+            aplicarPreferenciasA11y(porDefecto);
+
+            if (selectTema) selectTema.value = 'light';
+            if (selectEscala) selectEscala.value = '1';
+            if (checkLectura) checkLectura.checked = false;
+            if (avisoEstado) avisoEstado.classList.remove('d-none');
         });
     }
 });

@@ -99,4 +99,26 @@ router.delete('/:id', requireAdmin, async (req, res) => {
     }
 });
 
+router.patch('/:id/activar', requireAdmin, async (req, res) => {
+    const idCurso = Number(req.params.id);
+
+    if (!Number.isInteger(idCurso) || idCurso <= 0) {
+        return res.status(400).json({ error: 'Identificador de curso no válido.' });
+    }
+
+    try {
+        const activado = await cursosService.activarCurso(idCurso);
+        if (!activado) {
+            return res.status(404).json({ error: 'Curso no encontrado o ya está activo.' });
+        }
+        res.status(200).json({ mensaje: 'Curso reactivado correctamente.' });
+    } catch (err) {
+        if (err.status === 400) {
+            return res.status(400).json({ error: err.message });
+        }
+        console.error('Error en PATCH /api/cursos/:id/activar:', err.message);
+        res.status(500).json({ error: 'Error interno al reactivar el curso.' });
+    }
+});
+
 module.exports = router;

@@ -77,7 +77,9 @@ function crearTarjetaCurso(curso) {
     columna.className = 'col-12 col-md-6 col-xl-4';
 
     const tarjeta = document.createElement('article');
-    tarjeta.className = 'card card-hover h-100 overflow-hidden';
+    tarjeta.className = curso.estado === 'inactivo'
+        ? 'card card-hover h-100 overflow-hidden opacity-75'
+        : 'card card-hover h-100 overflow-hidden';
 
     if (curso.imagen) {
         const img = document.createElement('img');
@@ -92,6 +94,13 @@ function crearTarjetaCurso(curso) {
 
     const cuerpoTarjeta = document.createElement('div');
     cuerpoTarjeta.className = 'card-body d-flex flex-column';
+
+    if (curso.estado === 'inactivo') {
+        const badgeInactivo = document.createElement('span');
+        badgeInactivo.className = 'badge bg-secondary mb-2 align-self-start';
+        badgeInactivo.textContent = 'Curso desactivado';
+        cuerpoTarjeta.append(badgeInactivo);
+    }
 
     const titulo = document.createElement('h3');
     titulo.className = 'card-title h5';
@@ -123,21 +132,43 @@ function crearTarjetaCurso(curso) {
     contenedorBotones.append(enlaceDetalle);
 
     if (esAdmin()) {
-        const botonEliminar = document.createElement('button');
-        botonEliminar.className = 'btn border-danger';
-        botonEliminar.type = 'button';
-        botonEliminar.textContent = 'Desactivar';
-        botonEliminar.addEventListener('click', () => {
-            cursoPendienteEliminarId = curso.id_curso;
-            if (mensajeConfirmacion) {
-                mensajeConfirmacion.textContent =
-                    `¿Estás seguro de desactivar el curso "${curso.nombre}"?`;
-            }
-            if (modalEliminacion) {
-                modalEliminacion.show();
-            }
-        });
-        contenedorBotones.append(botonEliminar);
+        if (curso.estado === 'activo') {
+            const botonEliminar = document.createElement('button');
+            botonEliminar.className = 'btn border-danger';
+            botonEliminar.type = 'button';
+            botonEliminar.textContent = 'Desactivar';
+            botonEliminar.addEventListener('click', () => {
+                cursoPendienteEliminarId = curso.id_curso;
+                if (mensajeConfirmacion) {
+                    mensajeConfirmacion.textContent =
+                        `¿Estás seguro de desactivar el curso "${curso.nombre}"?`;
+                }
+                if (modalEliminacion) {
+                    modalEliminacion.show();
+                }
+            });
+            contenedorBotones.append(botonEliminar);
+        } else {
+            const botonActivar = document.createElement('button');
+            botonActivar.className = 'btn btn-success';
+            botonActivar.type = 'button';
+            botonActivar.textContent = 'Activar';
+            botonActivar.addEventListener('click', async () => {
+                try {
+                    const r = await fetch(`/api/cursos/${curso.id_curso}/activar`, {
+                        method: 'PATCH'
+                    });
+                    const data = await r.json();
+                    if (!r.ok) {
+                        throw new Error(data.error || 'No se pudo reactivar el curso');
+                    }
+                    cargarCursos();
+                } catch (err) {
+                    alert(err.message);
+                }
+            });
+            contenedorBotones.append(botonActivar);
+        }
     }
 
     cuerpoTarjeta.append(titulo, descripcion, docente, aula, fechas, horario, plazas, contenedorBotones);
@@ -200,7 +231,9 @@ function cargarCursos() {
             return r.json();
         })
         .then((datos) => {
-            cursos = datos.filter((curso) => curso.estado === 'activo');
+            cursos = esAdmin()
+                ? datos
+                : datos.filter((curso) => curso.estado === 'activo');
             mostrarCursosFiltrados();
         })
         .catch(() => {

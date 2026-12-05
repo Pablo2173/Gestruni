@@ -77,6 +77,60 @@ async function obtenerOpcionesFormulario() {
     return { docentes, aulas };
 }
 
+async function validarDisponibilidadYCapacidadAula(idAula, plazas, fechaInicio, fechaFin, idCursoExcluir = null) {
+    // 1. Verificar que el aula existe, está activa y tiene capacidad suficiente
+    const [aulas] = await pool.query(
+        'SELECT nombre, capacidad, estado FROM aulas WHERE id_aula = ?',
+        [idAula]
+    );
+
+    if (aulas.length === 0) {
+        const error = new Error('El aula seleccionada no existe.');
+        error.status = 400;
+        throw error;
+    }
+
+    if (aulas[0].estado !== 'activa') {
+        const error = new Error(`El aula "${aulas[0].nombre}" está inactiva y no admite cursos.`);
+        error.status = 400;
+        throw error;
+    }
+
+    if (Number(plazas) > Number(aulas[0].capacidad)) {
+        const error = new Error(
+            `Las plazas del curso (${plazas}) superan la capacidad máxima del aula "${aulas[0].nombre}" (${aulas[0].capacidad} plazas).`
+        );
+        error.status = 400;
+        throw error;
+    }
+
+    // 2. Verificar que no hay otro curso activo en el mismo aula con fechas solapadas
+    const consultaSolapamiento = idCursoExcluir
+        ? `SELECT id_curso FROM cursos
+           WHERE id_aula = ?
+             AND id_curso <> ?
+             AND estado = 'activo'
+             AND fecha_inicio <= ?
+             AND fecha_fin >= ?`
+        : `SELECT id_curso FROM cursos
+           WHERE id_aula = ?
+             AND estado = 'activo'
+             AND fecha_inicio <= ?
+             AND fecha_fin >= ?`;
+
+    const paramsSolapamiento = idCursoExcluir
+        ? [idAula, idCursoExcluir, fechaFin, fechaInicio]
+        : [idAula, fechaFin, fechaInicio];
+
+    const [solapamientos] = await pool.query(consultaSolapamiento, paramsSolapamiento);
+
+    if (solapamientos.length > 0) {
+        const error = new Error('El aula seleccionada ya está ocupada por otro curso activo en esas fechas.');
+        error.status = 400;
+        throw error;
+    }
+}
+
 async function crearCurso(datos) {
     const {
         nombre,
@@ -90,21 +144,7 @@ async function crearCurso(datos) {
         imagen
     } = datos;
 
-    // Regla de negocio 3.3: no puede haber dos cursos activos en el mismo aula con fechas solapadas
-    const [solapamientos] = await pool.query(
-        `SELECT id_curso FROM cursos
-         WHERE id_aula = ?
-           AND estado = 'activo'
-           AND fecha_inicio <= ?
-           AND fecha_fin >= ?`,
-        [id_aula, fecha_fin, fecha_inicio]
-    );
-
-    if (solapamientos.length > 0) {
-        const error = new Error('El aula seleccionada ya está ocupada por otro curso activo en esas fechas.');
-        error.status = 400;
-        throw error;
-    }
+    await validarDisponibilidadYCapacidadAula(id_aula, plazas, fecha_inicio, fecha_fin);
 
     const [resultado] = await pool.query(
         `INSERT INTO cursos 
@@ -140,22 +180,7 @@ async function actualizarCurso(idCurso, datos) {
         estado
     } = datos;
 
-    // Comprobar solapamiento de aula en las mismas fechas (excluyendo este mismo curso)
-    const [solapamientos] = await pool.query(
-        `SELECT id_curso FROM cursos
-         WHERE id_aula = ?
-           AND id_curso <> ?
-           AND estado = 'activo'
-           AND fecha_inicio <= ?
-           AND fecha_fin >= ?`,
-        [id_aula, idCurso, fecha_fin, fecha_inicio]
-    );
-
-    if (solapamientos.length > 0) {
-        const error = new Error('El aula seleccionada ya está ocupada por otro curso activo en esas fechas.');
-        error.status = 400;
-        throw error;
-    }
+    await validarDisponibilidadYCapacidadAula(id_aula, plazas, fecha_inicio, fecha_fin, idCurso);
 
     const [resultado] = await pool.query(
         `UPDATE cursos
@@ -196,11 +221,33 @@ async function desactivarCurso(idCurso) {
     return resultado.affectedRows > 0;
 }
 
+async function activarCurso(idCurso) {
+    const [cursos] = await pool.query(
+        `SELECT id_aula, plazas, fecha_inicio, fecha_fin FROM cursos WHERE id_curso = ? AND estado = 'inactivo'`,
+        [idCurso]
+    );
+
+    if (cursos.length === 0) {
+        return false;
+    }
+
+    const { id_aula, plazas, fecha_inicio, fecha_fin } = cursos[0];
+
+    await validarDisponibilidadYCapacidadAula(id_aula, plazas, fecha_inicio, fecha_fin, idCurso);
+
+    const [resultado] = await pool.query(
+        `UPDATE cursos SET estado = 'activo' WHERE id_curso = ? AND estado = 'inactivo'`,
+        [idCurso]
+    );
+    return resultado.affectedRows > 0;
+}
+
 module.exports = {
     obtenerCursos,
     obtenerCursoPorId,
     obtenerOpcionesFormulario,
     crearCurso,
     actualizarCurso,
-    desactivarCurso
+    desactivarCurso,
+    activarCurso
 };

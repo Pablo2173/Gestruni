@@ -18,6 +18,11 @@
                 if (prefs.escala) {
                     document.documentElement.style.fontSize = (parseFloat(prefs.escala) * 100) + '%';
                 }
+                if (prefs.lectura) {
+                    document.addEventListener('DOMContentLoaded', function () {
+                        document.body.classList.add('reading-mode');
+                    });
+                }
             } catch (e) {}
         })();
     </script>
@@ -32,7 +37,7 @@
                     <h1 class="mb-0 fs-4 fw-bold">GESTRUNI</h1>
                 </a>
 
-                <button class="navbar-toggler ms-auto" type="button" data-bs-toggle="collapse"
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                     data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false"
                     aria-label="Mostrar navegación">
                     <span class="navbar-toggler-icon"></span>
@@ -73,7 +78,9 @@
                     <!-- Acciones de usuario y accesibilidad a la derecha -->
                     <ul class="navbar-nav ms-auto align-items-xl-center">
                         <li class="nav-item me-2">
-                            <a class="nav-link <%= actual === 'accesibilidad' ? 'active-page' : '' %>" href="/accesibilidad" title="Opciones de accesibilidad">
+                            <a class="nav-link <%= actual === 'accesibilidad' ? 'active-page' : '' %>"
+                                href="#modalAccesibilidad" data-bs-toggle="modal" role="button"
+                                title="Opciones de accesibilidad">
                                 <i class="bi bi-universal-access me-1"></i>Accesibilidad
                             </a>
                         </li>
@@ -113,3 +120,58 @@
             </div>
         </nav>
     </header>
+
+    <!-- Modal global de Accesibilidad (se abre sin recargar ni abandonar la página actual) -->
+    <div class="modal fade" id="modalAccesibilidad" tabindex="-1" aria-labelledby="modalAccesibilidadLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5 mb-0" id="modalAccesibilidadLabel">
+                        <i class="bi bi-universal-access me-2"></i>Opciones de Accesibilidad
+                    </h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="form-accesibilidad-modal" novalidate>
+                        <div class="mb-3">
+                            <label for="a11y-tema" class="form-label">Tema visual y contraste</label>
+                            <select id="a11y-tema" class="form-select">
+                                <option value="light">Claro (por defecto)</option>
+                                <option value="dark">Oscuro</option>
+                                <option value="daltonismo">Alto contraste / Daltonismo</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="a11y-escala" class="form-label">Tamaño de fuente</label>
+                            <select id="a11y-escala" class="form-select">
+                                <option value="0.9">Pequeño (90%)</option>
+                                <option value="1">Normal (100%)</option>
+                                <option value="1.15">Grande (115%)</option>
+                                <option value="1.3">Muy grande (130%)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" role="switch" id="a11y-lectura">
+                            <label class="form-check-label" for="a11y-lectura">
+                                Modo lectura cómoda (mayor interlineado y espaciado)
+                            </label>
+                        </div>
+
+                        <div id="a11y-estado" class="small text-success d-none" role="status" aria-live="polite">
+                            Preferencias guardadas y aplicadas al instante.
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" id="a11y-restablecer" class="btn border-secondary">
+                        Restablecer
+                    </button>
+                    <button type="button" class="btn btn-success" data-bs-dismiss="modal">
+                        Listo
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>

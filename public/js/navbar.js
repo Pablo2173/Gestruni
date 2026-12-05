@@ -1,59 +1,25 @@
 'use strict';
 
-const CLAVE_ACCESIBILIDAD = 'gestruni_accesibilidad';
+document.addEventListener('DOMContentLoaded', () => {
+    const rutaActual = window.location.pathname === '/index' ? '/' : window.location.pathname;
 
-function obtenerPreferenciasAccesibilidad() {
-    try {
-        const guardado = localStorage.getItem(CLAVE_ACCESIBILIDAD);
-        if (guardado) {
-            return JSON.parse(guardado);
+    document.querySelectorAll('#custom-navbar .nav-link').forEach((enlace) => {
+        const href = enlace.getAttribute('href');
+        if (!href) return;
+
+        const esDetalleCurso = (rutaActual === '/cursos' || rutaActual === '/detalles_cursos') && href === '/cursos';
+        if (href === rutaActual || esDetalleCurso) {
+            enlace.classList.add('active-page');
         }
-    } catch {
-        localStorage.removeItem(CLAVE_ACCESIBILIDAD);
-    }
-    return {
-        tema: 'light',
-        escala: '1',
-        lecturaComoda: false
-    };
-}
 
-function aplicarPreferenciasAccesibilidad(prefs) {
-    const html = document.documentElement;
-    const body = document.body;
-
-    if (!prefs || prefs.tema === 'light') {
-        html.removeAttribute('data-theme');
-    } else {
-        html.setAttribute('data-theme', prefs.tema);
-    }
-
-    if (body) {
-        body.style.fontSize = `${prefs?.escala || '1'}em`;
-        body.classList.toggle('reading-mode', Boolean(prefs?.lecturaComoda));
-    }
-}
-
-aplicarPreferenciasAccesibilidad(obtenerPreferenciasAccesibilidad());
-
-document.addEventListener('DOMContentLoaded', async () => {
-    aplicarPreferenciasAccesibilidad(obtenerPreferenciasAccesibilidad());
-
-    let usuario = null;
-    try {
-        const res = await fetch('/api/auth/me');
-        if (res.ok) {
-            const data = await res.json();
-            usuario = data.usuario;
-        }
-    } catch (err) {
-        console.error('Error comprobando sesión:', err);
-    }
-
-    window.usuarioActual = usuario;
-
-    const botonAltaCurso = document.querySelector('#boton-alta-curso');
-    if (botonAltaCurso) {
-        botonAltaCurso.classList.toggle('d-none', !usuario || usuario.rol !== 'admin');
-    }
+        enlace.addEventListener('click', () => {
+            const navbarCollapse = document.querySelector('#navbarContent');
+            if (navbarCollapse && navbarCollapse.classList.contains('show') && typeof bootstrap !== 'undefined') {
+                const bsCollapse = bootstrap.Collapse.getInstance(navbarCollapse);
+                if (bsCollapse) {
+                    bsCollapse.hide();
+                }
+            }
+        });
+    });
 });

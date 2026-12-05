@@ -40,25 +40,25 @@
     --shadow-md: 0 0.5em 1.25em rgba(0, 0, 0, 0.45);
 }
 
-/* Variables CSS para tema alto contraste / daltonismo (Accesibilidad RF-08) */
+/* Variables CSS para tema alto contraste / daltonismo (WCAG AAA, sin ambigüedad rojo/verde) */
 [data-theme="daltonismo"] {
-    --primary-color: #5c4300;
-    --primary-hover: #423000;
-    --secondary-color: #8c6600;
-    --accent-color: #0057b8;
-    --accent-soft: #fff3cd;
-    --bg-color: #fffaf0;
+    --primary-color: #001f3f;
+    --primary-hover: #001226;
+    --secondary-color: #003b73;
+    --accent-color: #00509d;
+    --accent-soft: #e6f0fa;
+    --bg-color: #ffffff;
     --surface-elevated: #ffffff;
-    --text-color: #141414;
-    --text-muted: #4a4a4a;
-    --border-color: #c8b96e;
-    --accent-link: #0057b8;
-    --focus-color: #0057b8;
-    --success-color: #0057b8;
-    --danger-color: #c0392b;
-    --input-bg-color: #fffdf7;
-    --shadow-sm: 0 0.125em 0.375em rgba(92, 67, 0, 0.12);
-    --shadow-md: 0 0.5em 1.25em rgba(92, 67, 0, 0.18);
+    --text-color: #000000;
+    --text-muted: #1f1f1f;
+    --border-color: #000000;
+    --accent-link: #003b73;
+    --focus-color: #d95f02;
+    --success-color: #003b73;
+    --danger-color: #a63603;
+    --input-bg-color: #ffffff;
+    --shadow-sm: 0 0.125em 0.25em rgba(0, 0, 0, 0.25);
+    --shadow-md: 0 0.375em 0.875em rgba(0, 0, 0, 0.3);
 }
 
 html,
@@ -97,8 +97,9 @@ header {
 }
 
 .navbar .navbar-brand,
+.navbar .navbar-brand h1,
 h1.navbar-brand {
-    color: #ffffff;
+    color: #ffffff !important;
     font-size: 1.45em;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -153,7 +154,7 @@ select {
 }
 
 .navbar-nav .nav-link {
-    color: rgba(255, 255, 255, 0.9) !important;
+    color: rgba(255, 255, 255, 0.95) !important;
     font-size: 0.98em;
     font-weight: 500;
     padding: 0.45em 0.8em !important;
@@ -163,12 +164,12 @@ select {
 
 .navbar-nav .nav-link:hover {
     color: #ffffff !important;
-    background-color: rgba(255, 255, 255, 0.15);
+    background-color: rgba(255, 255, 255, 0.18);
     text-decoration: none;
 }
 
 .navbar-nav .nav-link.active-page {
-    background-color: rgba(255, 255, 255, 0.22);
+    background-color: rgba(255, 255, 255, 0.25);
     color: #ffffff !important;
     font-weight: 600;
 }
@@ -224,7 +225,7 @@ select {
 }
 
 .hero-gestruni p {
-    color: rgba(255, 255, 255, 0.9);
+    color: rgba(255, 255, 255, 0.95);
     font-size: 1.1em;
     max-width: 45em;
 }
@@ -248,6 +249,14 @@ select {
     border-radius: 0.8em;
     box-shadow: var(--shadow-sm);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+[data-theme="daltonismo"] .card,
+[data-theme="daltonismo"] .breadcrumb,
+[data-theme="daltonismo"] .form-control,
+[data-theme="daltonismo"] .form-select,
+[data-theme="daltonismo"] .modal-content {
+    border-width: 0.125em;
 }
 
 #catalogo-cursos .card:hover,
@@ -294,11 +303,13 @@ select {
 .btn-success {
     background-color: var(--secondary-color);
     border-color: var(--secondary-color);
+    color: #ffffff;
 }
 
 .btn-success:hover {
     background-color: var(--primary-color);
     border-color: var(--primary-color);
+    color: #ffffff;
 }
 
 /* Formularios e inputs */
@@ -325,7 +336,13 @@ select {
     box-shadow: 0 0 0 0.2em rgba(64, 145, 108, 0.22);
 }
 
-/* Tablas */
+/* Tablas y desplegables internos (evita que se aplasten en móvil) */
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
 .table {
     color: var(--text-color);
     margin-bottom: 0;
@@ -340,6 +357,7 @@ select {
     letter-spacing: 0.03em;
     border-bottom: 0.125em solid var(--border-color);
     padding: 0.85em 0.75em;
+    white-space: nowrap;
 }
 
 [data-theme="dark"] .table thead th {
@@ -349,6 +367,17 @@ select {
 .table tbody td {
     padding: 0.85em 0.75em;
     border-bottom: 0.0625em solid var(--border-color);
+    vertical-align: middle;
+}
+
+.table td .form-select,
+.table td select {
+    width: max-content !important;
+    min-width: 10.5em;
+    max-width: none;
+    padding-right: 2.25em;
+    display: inline-block;
+    white-space: nowrap;
 }
 
 /* Listas */
@@ -366,7 +395,7 @@ select {
     padding: 0.9em 1.2em;
 }
 
-/* Modales */
+/* Modales (título siempre blanco sobre cabecera oscura en todos los temas) */
 .modal-content {
     background-color: var(--surface-elevated);
     color: var(--text-color);
@@ -383,13 +412,25 @@ select {
     border-radius: 0.85em 0.85em 0 0;
 }
 
+.modal-header .modal-title,
+.modal-header h2,
+.modal-header h3,
+.modal-header h4,
+.modal-header h5 {
+    color: #ffffff !important;
+}
+
 .modal-header .btn-close {
     filter: invert(1);
-    opacity: 0.85;
+    opacity: 0.95;
 }
 
 .modal-body {
     padding: 1.4em;
+}
+
+.modal-footer {
+    border-top: 0.0625em solid var(--border-color);
 }
 
 /* Switch de accesibilidad */
@@ -419,7 +460,7 @@ select {
 /* Pie de página */
 footer {
     background-color: var(--primary-color);
-    color: rgba(255, 255, 255, 0.9);
+    color: rgba(255, 255, 255, 0.95);
     text-align: center;
     padding: 1.1em 0;
     margin-top: auto;
@@ -441,7 +482,7 @@ body.reading-mode {
 .border-success {
     background: transparent;
     color: var(--text-color);
-    border: 0.0625em solid var(--success-color) !important;
+    border: 0.125em solid var(--success-color) !important;
 }
 
 .border-success:hover {
@@ -452,7 +493,7 @@ body.reading-mode {
 .border-secondary {
     background: transparent;
     color: var(--text-color);
-    border: 0.0625em solid #6c757d !important;
+    border: 0.125em solid #6c757d !important;
 }
 
 .border-secondary:hover {
@@ -463,7 +504,7 @@ body.reading-mode {
 .border-danger {
     background: transparent;
     color: var(--text-color);
-    border: 0.0625em solid var(--danger-color) !important;
+    border: 0.125em solid var(--danger-color) !important;
 }
 
 .border-danger:hover {
@@ -479,19 +520,30 @@ body.reading-mode {
 
 /* Adaptación móvil / tablet (75em = 1200px) */
 @media (max-width: 74.9375em) {
+    #custom-navbar .container-fluid {
+        position: relative;
+    }
+
     .navbar-toggler {
         order: -1;
+        margin-left: 0 !important;
+        margin-right: 0.75em;
     }
 
     .navbar-brand {
         margin-left: auto;
         margin-right: auto;
+        padding-right: 2.2em;
     }
 
     .navbar-nav {
         align-items: stretch;
         padding-top: 0.85em;
         gap: 0.35em;
+    }
+
+    .table tbody td {
+        white-space: nowrap;
     }
 }
 
